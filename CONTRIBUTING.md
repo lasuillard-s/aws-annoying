@@ -1,13 +1,13 @@
 
-# ❤️‍🔥 Contributing to this project
+# Contributing to this project
 
 Thank you for your interest in contributing to **aws-annoying**!
 
-## 🐛 Reporting issues
+## Reporting issues
 
 Please report issues in our [GitHub repository](https://github.com/lasuillard-s/aws-annoying/issues). Before filing a new issue, search existing issues to avoid duplicates.
 
-## 🏗️ Project overview
+## Project overview
 
 This project provides utilities and examples to help with common, annoying AWS tasks.
 
@@ -16,7 +16,7 @@ This project provides utilities and examples to help with common, annoying AWS t
 - Browser user scripts: Enhance the AWS Console experience
 - Dev Container Features: Dev Container Features for setting up development environments
 
-### 🛠️ Tech stack
+### Tech stack
 
 This project uses the following technologies:
 
@@ -27,7 +27,7 @@ This project uses the following technologies:
 - [pytest](https://docs.pytest.org/en/latest) and [nox](https://nox.thea.codes/en/stable/) for testing
 - [MkDocs](https://www.mkdocs.org) for documentation
 
-### 📂 Key directory structure
+### Key directory structure
 
 - `aws_annoying/`: The project's source code
 - `console/`: User scripts for the AWS Console
@@ -41,11 +41,11 @@ This project uses the following technologies:
 - `mkdocs.yaml`: MkDocs configuration
 - `pyproject.toml`: Project dependencies and configuration
 
-## 🔧 Set up the development environment
+## Set up the development environment
 
 For development, the following tools are required.
 
-### ❄️ Tools managed via Nix Flakes
+### Tools managed via Nix Flakes
 
 This repository uses [Nix Flakes](https://nix.dev/concepts/flakes.html) to manage tools. The following tools are installed automatically (requires `nix`):
 
@@ -58,15 +58,15 @@ Run `nix develop` to start the development environment, then run `just install` 
 
 If you prefer using a [Dev Container](https://containers.dev), a configuration file ([devcontainer.json](./.devcontainer.example/devcontainer.json)) is provided with Nix preinstalled.
 
-## ✅ Verifying changes
+## Verifying changes
 
 Before pushing your code, verify that your changes adhere to the project's coding standards. Run `just ci` to execute linters, formatters, and tests. Alternatively, let the `pre-commit` hooks handle this automatically.
 
-## ✨ Submitting changes
+## Submitting changes
 
 Please submit pull requests on GitHub. Before opening a pull request, ensure your changes pass all checks by running `just ci`.
 
-## 🚀 Release process
+## Release process
 
 This project's artifacts are published to multiple channels:
 
