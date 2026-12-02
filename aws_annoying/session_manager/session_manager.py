@@ -15,6 +15,10 @@ from .errors import PluginNotInstalledError
 
 logger = logging.getLogger(__name__)
 
+# Minimum Session Manager plugin version that signs OpenDataChannel requests with SigV4.
+MIN_PLUGIN_VERSION = (1, 2, 764, 0)
+MIN_PLUGIN_VERSION_STR = ".".join(str(part) for part in MIN_PLUGIN_VERSION)
+
 
 class SessionManager:
     """AWS Session Manager plugin manager."""
@@ -44,7 +48,7 @@ class SessionManager:
             capture_output=True,
         )
         result = result_bytes.stdout.decode().strip()
-        if not bool(re.match(r"[\d\.]+", result)):
+        if _parse_version(result) is None:
             return False, binary_path, result
 
         return True, binary_path, result
@@ -93,11 +97,21 @@ class SessionManager:
         Required IAM Permissions:
 
         - `ssm:StartSession`
+        - `ssmmessages:OpenDataChannel` (on `arn:aws:ssm:*:*:session/*`)
         """
-        is_installed, binary_path, _version = self.verify_installation()
+        is_installed, binary_path, version = self.verify_installation()
         if not is_installed:
             msg = "Session Manager plugin is not installed."
             raise PluginNotInstalledError(msg)
+
+        if version is not None and not _is_supported_version(version):
+            logger.warning(
+                "Installed Session Manager plugin version %s is older than %s. "
+                "Please upgrade the plugin to ensure OpenDataChannel requests are signed with SigV4 "
+                "(required starting May 28, 2027).",
+                version,
+                MIN_PLUGIN_VERSION_STR,
+            )
 
         ssm = self.session.client("ssm")
         response = ssm.start_session(
@@ -114,7 +128,35 @@ class SessionManager:
             json.dumps(response),
             region,
             "StartSession",
-            self.session.profile_name,
+            self._get_profile_name(),
             json.dumps({"Target": target}),
             f"https://ssm.{region}.amazonaws.com",
         ]
+
+    def _get_profile_name(self) -> str:
+        """Return the explicit AWS profile name, or an empty string if none is configured."""
+        # Avoid boto3's fallback to "default", which forces session-manager-plugin to load a
+        # [default] shared config profile and fail SigV4 signing in env-var/IAM-role environments.
+        profile: str | None = self.session._session.profile  # noqa: SLF001
+        return profile or ""
+
+
+def _parse_version(version: str) -> tuple[int, ...] | None:
+    """Parse a dot-separated numeric version string into a tuple of integers."""
+    stripped = version.strip()
+    if not re.fullmatch(r"\d+(?:\.\d+)*", stripped):
+        return None
+
+    return tuple(int(part) for part in stripped.split("."))
+
+
+def _is_supported_version(version: str, *, min_version: tuple[int, ...] = MIN_PLUGIN_VERSION) -> bool:
+    """Check whether the installed plugin version meets the minimum required version."""
+    parsed = _parse_version(version)
+    if parsed is None:
+        return False
+
+    length = max(len(parsed), len(min_version))
+    padded_parsed = parsed + (0,) * (length - len(parsed))
+    padded_min = min_version + (0,) * (length - len(min_version))
+    return padded_parsed >= padded_min
