@@ -57,6 +57,7 @@ def port_forward(  # noqa: PLR0913
 
     - `ec2:DescribeInstances`
     - `ssm:StartSession`
+    - `ssmmessages:OpenDataChannel` (on `arn:aws:ssm:*:*:session/*`)
     """
     session_manager = SessionManager()
 
