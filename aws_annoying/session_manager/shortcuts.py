@@ -36,6 +36,7 @@ def port_forward(  # noqa: PLR0913
     Required IAM Permissions:
 
     - `ssm:StartSession`
+    - `ssmmessages:OpenDataChannel` (on `arn:aws:ssm:*:*:session/*`)
     """
     session_manager = SessionManager()
     command = session_manager.build_command(

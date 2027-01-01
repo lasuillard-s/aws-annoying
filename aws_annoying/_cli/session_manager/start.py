@@ -47,12 +47,14 @@ def start(
     - For EC2 instances:
       - `ec2:DescribeInstances`
       - `ssm:StartSession`
+      - `ssmmessages:OpenDataChannel` (on `arn:aws:ssm:*:*:session/*`)
     - For ECS Exec (containers):
       - `ecs:DescribeTasks`
       - `ecs:ListClusters`
       - `ecs:ListServices`
       - `ecs:ListTasks`
       - `ssm:StartSession` (uses the SSM Session Manager instead of ECS Exec directly)
+      - `ssmmessages:OpenDataChannel` (on `arn:aws:ssm:*:*:session/*`)
     """
     session_manager = SessionManager()
 
