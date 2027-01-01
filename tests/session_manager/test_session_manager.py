@@ -38,13 +38,14 @@ def test_parse_version(version: str, expected: tuple[int, ...] | None) -> None:
 @pytest.mark.parametrize(
     ("version", "expected"),
     [
-        ("1.2.764.0", True),
+        ("1.2.814.0", True),
         ("1.2.896.0", True),
         ("1.3.0.0", True),
         ("2.0.0.0", True),
-        ("1.2.764", True),
-        ("1.2.763.0", False),
-        ("1.2.763", False),
+        ("1.2.814", True),
+        ("1.2.804.0", False),
+        ("1.2.804", False),
+        ("1.2.764.0", False),
         ("1.2.500.0", False),
         ("1.1.999.0", False),
         ("invalid", False),
@@ -112,6 +113,38 @@ class TestVerifyInstallation:
         assert is_installed is False
         assert binary_path == plugin_path.absolute()
         assert version == "unexpected"
+
+
+class TestGetProfileName:
+    @pytest.fixture(autouse=True)
+    def _clean_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        for name in ("AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+            monkeypatch.delenv(name, raising=False)
+
+    def test_returns_empty_when_not_configured(self) -> None:
+        assert SessionManager()._get_profile_name() == ""
+
+    @pytest.mark.parametrize("env_name", ["AWS_PROFILE", "AWS_DEFAULT_PROFILE"])
+    def test_returns_profile_from_env(self, monkeypatch: pytest.MonkeyPatch, env_name: str) -> None:
+        monkeypatch.setenv(env_name, "mfa")
+
+        assert SessionManager()._get_profile_name() == "mfa"
+
+    def test_returns_empty_when_access_key_in_env_takes_precedence(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("AWS_PROFILE", "mfa")
+        monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+        monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+
+        assert SessionManager()._get_profile_name() == ""
+
+    def test_prefers_explicit_profile_over_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("AWS_PROFILE", "mfa")
+        monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+        monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+        session = mock.MagicMock()
+        session._session.instance_variables.return_value = {"profile": "explicit"}
+
+        assert SessionManager(session=session)._get_profile_name() == "explicit"
 
 
 class TestBuildCommand:
@@ -202,7 +235,7 @@ class TestBuildCommand:
         monkeypatch.setattr(
             session_manager,
             "verify_installation",
-            mock.MagicMock(return_value=(True, Path("/usr/local/bin/session-manager-plugin"), "1.2.764.0")),
+            mock.MagicMock(return_value=(True, Path("/usr/local/bin/session-manager-plugin"), "1.2.814.0")),
         )
 
         # Act
@@ -237,7 +270,7 @@ class TestBuildCommand:
         monkeypatch.setattr(
             session_manager,
             "verify_installation",
-            mock.MagicMock(return_value=(True, Path("/usr/local/bin/session-manager-plugin"), "1.2.763.0")),
+            mock.MagicMock(return_value=(True, Path("/usr/local/bin/session-manager-plugin"), "1.2.804.0")),
         )
 
         # Act
@@ -250,5 +283,5 @@ class TestBuildCommand:
 
         # Assert
         assert len(caplog.records) == 1
-        assert "1.2.763.0" in caplog.records[0].message
+        assert "1.2.804.0" in caplog.records[0].message
         assert MIN_PLUGIN_VERSION_STR in caplog.records[0].message
