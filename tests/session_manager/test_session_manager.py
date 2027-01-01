@@ -117,9 +117,15 @@ class TestVerifyInstallation:
 
 class TestGetProfileName:
     @pytest.fixture(autouse=True)
-    def _clean_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _aws_env(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         for name in ("AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
             monkeypatch.delenv(name, raising=False)
+
+        # Boto3 raises an error for a profile that doesn't exist
+        config_file = tmp_path / "config"
+        config_file.write_text("[profile mfa]\nregion = us-east-1\n")
+        monkeypatch.setenv("AWS_CONFIG_FILE", str(config_file))
+        monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "credentials"))
 
     def test_returns_empty_when_not_configured(self) -> None:
         assert SessionManager()._get_profile_name() == ""
